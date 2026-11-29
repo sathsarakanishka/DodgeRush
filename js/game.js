@@ -43,23 +43,31 @@ let bestScore = null;
 // Load the player's best score
 async function initialiseGame() {
 
-    bestText.textContent = "Loading...";
+    const token = sessionStorage.getItem("token");
+    const playerMode = sessionStorage.getItem("playerMode");
 
-    bestScore = await loadBestScore();
+    // Load a registered player's best score
+    if (token && playerMode === "registered") {
 
-    if (bestScore === null) {
+        bestText.textContent = "Loading...";
 
-        bestText.textContent = "Login required";
+        bestScore = await loadBestScore();
+
+        if (bestScore === null) {
+            bestText.textContent = "Unavailable";
+        } else {
+            bestText.textContent = bestScore;
+        }
 
     } else {
 
-        bestText.textContent = bestScore;
+        // Guests do not have an official database best score
+        bestText.textContent = "Guest";
 
     }
 
     // Register keyboard and mobile controls
     setupControls();
-
 }
 
 // Start or restart the game

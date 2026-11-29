@@ -1,0 +1,142 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background-image: url("assets/bg.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    font-family: Arial, sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 20px;
+}
+
+.welcome-container {
+    width: 100%;
+    max-width: 420px;
+    text-align: center;
+    color: white;
+}
+
+.welcome-card {
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid #38bdf8;
+    border-radius: 12px;
+
+    padding: 35px 28px;
+
+    box-shadow: 0 0 25px rgba(56, 189, 248, 0.25);
+}
+
+.game-icon {
+    font-size: 55px;
+    margin-bottom: 10px;
+}
+
+h1 {
+    font-size: 36px;
+    color: #38bdf8;
+}
+
+.subtitle {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.welcome-content {
+    margin-top: 35px;
+}
+
+.welcome-content h2 {
+    font-size: 23px;
+    margin-bottom: 10px;
+}
+
+.welcome-content > p {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin-bottom: 22px;
+}
+
+.button {
+    display: block;
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+
+    border: none;
+    border-radius: 6px;
+
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-button {
+    background: #38bdf8;
+    color: #082f49;
+}
+
+.register-button {
+    background: #ffbd00;
+    color: #172554;
+}
+
+.guest-button {
+    background: #22c55e;
+    color: #052e16;
+}
+
+.button:hover {
+    opacity: 0.85;
+    transform: translateY(-2px);
+}
+
+.separator {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 22px 0;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+.separator::before,
+.separator::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: #475569;
+}
+
+.guest-note {
+    margin-top: 18px;
+    font-size: 11px;
+    line-height: 1.5;
+    color: #94a3b8;
+}
+
+#welcomeMessage {
+    margin-top: 12px;
+    font-size: 13px;
+}
+
+footer {
+    margin-top: 20px;
+    color: #cbd5e1;
+    font-size: 11px;
+}
