@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Dodge - Arcade Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <main class="game-container">
+        <header class="game-header">
+            <h1>
+                <span id="icone">🏎️</span>
+                Car Dodge
+            </h1>
+            <p class="subtitle">
+                Avoid the traffic and beat your high score!
+            </p>
+        </header>
+
+        <!-- Score Board -->
+        <div class="score-board">
+            <div>
+                Score: <span id="score">0</span>
+            </div>
+            <div>
+                Best: <span id="best">0</span>
+            </div>
+        </div>
+
+        <!-- Game Area -->
+        <div class="game-area">
+            <canvas
+                id="gameCanvas"
+                width="360"
+                height="540">
+            </canvas>
+
+            <!-- Start / Game Over Overlay -->
+            <div id="overlay" class="overlay">
+                <h2 id="message">Ready to Drive?</h2>
+                <p id="instructions">
+                    Use ← → or A / D to move.
+                </p>
+                <button id="startButton">
+                    Start Game
+                </button>
+            </div>
+        </div>
+
+        <!-- Banana Bonus Challenge -->
+        <div
+            id="bananaChallenge"
+            class="banana-challenge"
+            style="display: none;"
+        >
+            <h2>Bonus Level</h2>
+
+            <!-- Countdown Timer -->
+            <p class="banana-timer">
+                Time remaining:
+                <span id="bananaTimer">15</span>s
+            </p>
+
+            <!-- Banana Puzzle -->
+            <img
+                id="bananaQuestion"
+                src=""
+                alt="Banana math puzzle"
+            >
+
+            <!-- Answer Area -->
+            <div class="banana-answer-area">
+                <input
+                    type="number"
+                    id="bananaAnswer"
+                    placeholder="Enter your answer"
+                    min="0"
+                    max="10"
+                >
+                <button id="submitBanana">
+                    Enter
+                </button>
+            </div>
+            <p id="bananaMessage"></p>
+        </div>
+      
+        <!-- Mobile Controls -->
+        <div class="mobile-controls">
+            <button id="leftButton">
+                ◀ Left
+            </button>
+            <button id="rightButton">
+                Right ▶
+            </button>
+        </div>
+    </main>
+
+    <!-- Main JavaScript Module -->
+    <script type="module" src="js/game.js"></script>
+</body>
+</html>
