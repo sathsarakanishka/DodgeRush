@@ -93,7 +93,7 @@ async function loadLeaderboard() {
 
 // Play again
 playAgainButton.addEventListener("click", function () {
-    window.location.href = "index.html";
+    window.location.href = "game.html";
 });
 
 

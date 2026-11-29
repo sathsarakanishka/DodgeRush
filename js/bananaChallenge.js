@@ -62,6 +62,7 @@ export async function showBananaChallenge(onComplete) {
         }
 
         bananaSolution = Number(data.solution);
+        console.log(bananaSolution);
 
         // Display the puzzle after its image loads
         bananaQuestion.onload = function () {

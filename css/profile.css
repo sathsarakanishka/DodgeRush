@@ -1,0 +1,171 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background-image: url("assets/bg.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+
+    font-family: Arial, sans-serif;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 25px 15px;
+}
+
+.profile-container {
+    width: 100%;
+    max-width: 430px;
+    color: white;
+    text-align: center;
+}
+
+.profile-header {
+    margin-bottom: 20px;
+}
+
+.profile-header h1 {
+    font-size: 30px;
+    text-shadow: 2px 2px 5px black;
+}
+
+.profile-header p {
+    color: #cbd5e1;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.profile-card {
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid #38bdf8;
+    border-radius: 10px;
+    padding: 28px 25px;
+    text-align: left;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.25);
+}
+
+.profile-icon {
+    text-align: center;
+    font-size: 45px;
+    margin-bottom: 10px;
+}
+
+.profile-card h2,
+.profile-card h3 {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.profile-card h2 {
+    font-size: 25px;
+}
+
+.profile-card h3 {
+    font-size: 19px;
+}
+
+.description {
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 13px;
+    margin-bottom: 22px;
+}
+
+.profile-card label {
+    display: block;
+    margin: 14px 0 7px;
+    font-size: 13px;
+}
+
+.profile-card input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #94a3b8;
+    border-radius: 5px;
+    font-size: 14px;
+    outline: none;
+}
+
+.profile-card input:focus {
+    border-color: #38bdf8;
+}
+
+.profile-card small {
+    display: block;
+    margin-top: 8px;
+    color: #94a3b8;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.profile-card button,
+.back-button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    margin-top: 15px;
+    border: none;
+    border-radius: 5px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+#saveProfileButton {
+    background: #38bdf8;
+    color: #082f49;
+}
+
+#changePasswordButton {
+    background: #ffbd00;
+    color: #172554;
+}
+
+.back-button {
+    background: #334155;
+    color: white;
+}
+
+.logout-button {
+    background: #dc2626;
+    color: white;
+}
+
+.profile-card button:hover,
+.back-button:hover {
+    opacity: 0.85;
+}
+
+.profile-card button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.section-divider {
+    height: 1px;
+    background: #475569;
+    margin: 25px 0;
+}
+
+.message {
+    text-align: center;
+    font-size: 12px;
+    margin-top: 12px;
+    line-height: 1.5;
+}
+
+footer {
+    margin-top: 20px;
+    color: #cbd5e1;
+    font-size: 11px;
+}
