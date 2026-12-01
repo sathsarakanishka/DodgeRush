@@ -1,3 +1,4 @@
+
 import {
     gameState,
     PLAYER,
@@ -38,16 +39,46 @@ const startButton = document.getElementById("startButton");
 const submitBanana = document.getElementById("submitBanana");
 const bananaAnswer = document.getElementById("bananaAnswer");
 
+// Profile elements
+const profileButton = document.getElementById("profileButton");
+const currentPlayerText = document.getElementById("currentPlayer");
+
 let bestScore = null;
+
+// PLAYER PROFILE BUTTON
+
+// Get the logged-in player's details
+const playerMode = sessionStorage.getItem("playerMode");
+const playerName = sessionStorage.getItem("playerName");
+const token = sessionStorage.getItem("token");
+
+// Display player name
+if (currentPlayerText) {
+    currentPlayerText.textContent = playerName || "Guest";
+}
+
+// Show profile button only for registered users
+if (profileButton) {
+    // Open profile page when clicked
+    profileButton.addEventListener("click", function () {
+        if (sessionStorage.getItem("token")) {
+            window.location.href = "../html/profile.html";
+        } else {
+            window.location.href = "../login.html";
+        }
+    });
+}
+
+// INITIALISE GAME
 
 // Load the player's best score
 async function initialiseGame() {
 
-    const token = sessionStorage.getItem("token");
-    const playerMode = sessionStorage.getItem("playerMode");
+    const userToken = sessionStorage.getItem("token");
+    const userMode = sessionStorage.getItem("playerMode");
 
     // Load a registered player's best score
-    if (token && playerMode === "registered") {
+    if (userToken && userMode === "registered") {
 
         bestText.textContent = "Loading...";
 
@@ -70,7 +101,7 @@ async function initialiseGame() {
     setupControls();
 }
 
-// Start or restart the game
+// START OR RESTART GAME
 function startGame() {
 
     // Check whether game images have loaded
@@ -111,7 +142,7 @@ function startGame() {
     gameState.score = 0;
     gameState.frame = 0;
 
-    // First bonus challenge appears at 50 points
+    // Set the next bonus challenge milestone
     gameState.nextBonusScore = BONUS_INTERVAL;
 
     scoreText.textContent = 0;
@@ -133,7 +164,7 @@ function startGame() {
         requestAnimationFrame(updateGame);
 }
 
-// Start a bonus challenge
+// BANANA BONUS CHALLENGE
 function startBonusLevel() {
 
     gameState.isRunning = false;
@@ -172,7 +203,6 @@ function startBonusLevel() {
 
 }
 
-// Main game loop
 function updateGame() {
 
     if (!gameState.isRunning) return;
@@ -249,7 +279,6 @@ function updateGame() {
 
 }
 
-// End the game
 async function endGame() {
 
     if (!gameState.isRunning) return;
@@ -277,6 +306,7 @@ async function endGame() {
     overlay.style.display = "flex";
 
     // Submit final score to MongoDB
+    // Guests are not allowed to submit official scores
     const result = await submitScore(gameState.score);
 
     // Update Best score using the database response
@@ -287,29 +317,24 @@ async function endGame() {
         bestText.textContent = bestScore;
 
     }
-
 }
 
-// Start button event
+// BUTTON EVENTS
+// Start or restart game
 startButton.addEventListener("click", startGame);
 
 // Submit Banana answer using button
-submitBanana.addEventListener("click", function () {
-
-    checkBananaAnswer();
-
-});
-
-// Submit Banana answer using Enter key
-bananaAnswer.addEventListener("keydown", function (event) {
-
-    if (event.key === "Enter") {
-
+if (submitBanana) {
+    submitBanana.addEventListener("click", function () {
         checkBananaAnswer();
-
-    }
-
-});
-
-// Initialise the game
+    });
+}
+// Submit Banana answer using Enter key
+if (bananaAnswer) {
+    bananaAnswer.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+            checkBananaAnswer();
+        }
+    });
+}
 initialiseGame();

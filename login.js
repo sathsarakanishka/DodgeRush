@@ -51,7 +51,7 @@ loginForm.addEventListener("submit", async function(event) {
         loginMessage.textContent = "Login successful!";
 
         // Open game
-        window.location.href = "index.html";
+        window.location.href = "game.html";
 
     } catch (error) {
 

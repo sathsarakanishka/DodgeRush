@@ -214,6 +214,51 @@ button:active {
     font-size: 11px;
     line-height: 1.5;
 }
+/* Profile button - top right corner */
+.account-bar {
+    position: fixed;
+    top: 18px;
+    right: 25px;
+    z-index: 1000;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    width: auto;
+    margin: 0;
+    padding: 0;
+}
+
+.account-bar span {
+    display: none;
+}
+
+.account-bar button {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: 2px solid rgba(255, 255, 255, 0.7);
+    border-radius: 50%;
+
+    background: rgba(15, 23, 42, 0.85);
+    color: white;
+
+    font-size: 23px;
+    cursor: pointer;
+
+    transition: 0.2s ease;
+}
+
+.account-bar button:hover {
+    background: #38bdf8;
+    transform: scale(1.1);
+}
 
 @media (min-width: 600px) {
     .mobile-hint,
@@ -240,5 +285,17 @@ button:active {
 
     .banana-challenge input {
         width: 135px;
+    }
+}
+@media (max-width: 600px) {
+    .account-bar {
+        top: 12px;
+        right: 12px;
+    }
+
+    .account-bar button {
+        width: 42px;
+        height: 42px;
+        font-size: 20px;
     }
 }
