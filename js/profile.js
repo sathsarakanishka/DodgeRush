@@ -54,8 +54,10 @@ async function authRequest(endpoint, options = {}) {
 // Check login and load profile information
 async function loadProfile() {
 
+    // Check whether the user is logged in
     if (!token || sessionStorage.getItem("playerMode") !== "registered") {
-        window.location.replace("index.html");
+        alert("Please log in to access your profile.");
+        window.location.replace("../login.html");
         return;
     }
 
@@ -63,25 +65,27 @@ async function loadProfile() {
 
         const data = await authRequest("/me");
 
-        // Support either a user object or a response containing user
         const user = data.user || data;
 
         usernameInput.value = user.username || "";
         emailInput.value = user.email || "";
 
-        // Refresh the local session information
-        sessionStorage.setItem("playerName", user.username);
-        sessionStorage.setItem("playerEmail", user.email);
+        sessionStorage.setItem("playerName", user.username || "");
+        sessionStorage.setItem("playerEmail", user.email || "");
+
+        console.log("Profile loaded successfully.");
 
     } catch (error) {
 
         console.error("Profile loading error:", error);
-        showMessage(profileMessage, error.message);
 
-        // An invalid or expired token requires a new login
-        if (error.message.toLowerCase().includes("token")) {
-            logout();
-        }
+        showMessage(
+            profileMessage,
+            "Could not load profile: " + error.message
+        );
+
+        // Do not automatically redirect or reload.
+        // Let us inspect the actual error first.
     }
 }
 
@@ -218,7 +222,7 @@ function logout() {
     sessionStorage.removeItem("playerMode");
     sessionStorage.removeItem("lastScore");
 
-    window.location.replace("index.html");
+    window.location.replace("../index.html");
 }
 
 // Logout button
