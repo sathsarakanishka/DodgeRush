@@ -1,8 +1,21 @@
 
 // Bonus level settings
-export const BONUS_INTERVAL = 50;
+export const BONUS_INTERVAL = 100;
 export const BONUS_POINTS = 10;
 export const BONUS_TIME = 15;
+
+//difficulty settings
+export const DIFFICULTY = {
+    START_SPEED: 4.0,
+    SPEED_INCREASE: 0.4,
+    MAX_SPEED: 7.0,
+
+    START_SPAWN_INTERVAL: 60,
+    SPAWN_INTERVAL_DECREASE: 5,
+    MIN_SPAWN_INTERVAL: 45,
+
+    SCORE_MILESTONE: 100
+};
 
 // Player lane positions
 export const LANE_POSITIONS = [40, 160, 280];
@@ -28,9 +41,13 @@ export const gameState = {
     score: 0,
     frame: 0,
 
+    // Current difficulty values
+    obstacleSpeed: DIFFICULTY.START_SPEED,
+    obstacleSpawnInterval: DIFFICULTY.START_SPAWN_INTERVAL,
+
     animationId: null,
 
-    // First bonus challenge appears at 50 points
+    // First Banana challenge appears at 100 points
     nextBonusScore: BONUS_INTERVAL
 
 };
