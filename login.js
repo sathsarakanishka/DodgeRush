@@ -32,7 +32,7 @@ loginForm.addEventListener("submit", async function(event) {
         const data = await response.json();
 
         if (!response.ok) {
-            throw new Error(data.message);
+            throw new Error(data.message || "Login failed.");
         }
 
         // Save login session
@@ -47,6 +47,12 @@ loginForm.addEventListener("submit", async function(event) {
             "playerName",
             data.user.username
         );
+
+        // Identify the user as a registered player
+        sessionStorage.setItem("playerMode", "registered");
+
+        // Clear previous game result
+        sessionStorage.removeItem("lastScore");
 
         loginMessage.textContent = "Login successful!";
 
