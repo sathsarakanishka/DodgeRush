@@ -2,7 +2,8 @@
 import {
     gameState,
     PLAYER,
-    BONUS_INTERVAL
+    BONUS_INTERVAL,
+    DIFFICULTY
 } from "./gameConfig.js";
 
 import {
@@ -45,9 +46,17 @@ const currentPlayerText = document.getElementById("currentPlayer");
 
 let bestScore = null;
 
+// Leaderboard countdown variables
+let leaderboardCountdownInterval = null;
+let leaderboardRedirectTimer = null;
+let isGameOver = false;
+
+// Store the score submission so navigation does not interrupt it
+let scoreSubmissionPromise = Promise.resolve(null);
+
+
 // PLAYER PROFILE BUTTON
 
-// Get the logged-in player's details
 const playerMode = sessionStorage.getItem("playerMode");
 const playerName = sessionStorage.getItem("playerName");
 const token = sessionStorage.getItem("token");
@@ -57,27 +66,118 @@ if (currentPlayerText) {
     currentPlayerText.textContent = playerName || "Guest";
 }
 
-// Show profile button only for registered users
+// Show profile button only for registered players
 if (profileButton) {
-    // Open profile page when clicked
+
+    if (playerMode === "registered" && token) {
+        profileButton.style.display = "flex";
+    } else {
+        profileButton.style.display = "none";
+    }
+
     profileButton.addEventListener("click", function () {
+
         if (sessionStorage.getItem("token")) {
-            window.location.href = "../html/profile.html";
+            window.location.href = "html/profile.html";
         } else {
-            window.location.href = "../login.html";
+            window.location.href = "login.html";
         }
+
     });
 }
 
+
+// DYNAMIC DIFFICULTY
+
+function updateDifficulty() {
+
+    // Calculate the current difficulty level
+    const level = Math.floor(
+        gameState.score / DIFFICULTY.SCORE_MILESTONE
+    );
+
+    // Increase enemy speed, up to the maximum
+    gameState.obstacleSpeed = Math.min(
+        DIFFICULTY.START_SPEED +
+        level * DIFFICULTY.SPEED_INCREASE,
+        DIFFICULTY.MAX_SPEED
+    );
+
+    // Reduce the time between enemy cars
+    gameState.obstacleSpawnInterval = Math.max(
+        DIFFICULTY.START_SPAWN_INTERVAL -
+        level * DIFFICULTY.SPAWN_INTERVAL_DECREASE,
+        DIFFICULTY.MIN_SPAWN_INTERVAL
+    );
+}
+
+
+// LEADERBOARD NAVIGATION
+
+async function openLeaderboard() {
+
+    // Stop the countdown
+    clearInterval(leaderboardCountdownInterval);
+    clearTimeout(leaderboardRedirectTimer);
+
+    leaderboardCountdownInterval = null;
+    leaderboardRedirectTimer = null;
+
+    // Wait for score submission before leaving the game page
+    try {
+        await scoreSubmissionPromise;
+    } catch (error) {
+        console.error("Score submission failed:", error);
+    }
+
+    window.location.href = "leaderboard.html";
+}
+
+
+// START LEADERBOARD COUNTDOWN
+
+function startLeaderboardCountdown() {
+
+    let countdown = 3;
+
+    startButton.textContent = `Leaderboard (${countdown})`;
+
+    // Update the button every second
+    leaderboardCountdownInterval = setInterval(function () {
+
+        countdown--;
+
+        if (countdown > 0) {
+
+            startButton.textContent =
+                `Leaderboard (${countdown})`;
+
+        } else {
+
+            clearInterval(leaderboardCountdownInterval);
+            leaderboardCountdownInterval = null;
+
+        }
+
+    }, 1000);
+
+    // Automatically open leaderboard after 3 seconds
+    leaderboardRedirectTimer = setTimeout(function () {
+
+        openLeaderboard();
+
+    }, 3000);
+}
+
+
 // INITIALISE GAME
 
-// Load the player's best score
 async function initialiseGame() {
 
     const userToken = sessionStorage.getItem("token");
     const userMode = sessionStorage.getItem("playerMode");
 
-    // Load a registered player's best score
+    // Load registered player's best score
     if (userToken && userMode === "registered") {
 
         bestText.textContent = "Loading...";
@@ -97,12 +197,17 @@ async function initialiseGame() {
 
     }
 
-    // Register keyboard and mobile controls
     setupControls();
 }
 
 // START OR RESTART GAME
 function startGame() {
+    // Cancel any previous leaderboard countdown
+    clearInterval(leaderboardCountdownInterval);
+    clearTimeout(leaderboardRedirectTimer);
+    leaderboardCountdownInterval = null;
+    leaderboardRedirectTimer = null;
+    isGameOver = false;
 
     // Check whether game images have loaded
     if (!imagesReady()) {
@@ -115,19 +220,16 @@ function startGame() {
         overlay.style.display = "flex";
 
         return;
-
     }
 
-    // Stop any previous animation
+    // Stop previous animation
     if (gameState.animationId !== null) {
 
         cancelAnimationFrame(gameState.animationId);
 
         gameState.animationId = null;
-
     }
 
-    // Reset the Banana challenge
     hideBananaChallenge();
 
     // Reset game state
@@ -142,12 +244,17 @@ function startGame() {
     gameState.score = 0;
     gameState.frame = 0;
 
-    // Set the next bonus challenge milestone
+    // Reset difficulty for a new game
+    gameState.obstacleSpeed = DIFFICULTY.START_SPEED;
+
+    gameState.obstacleSpawnInterval =
+        DIFFICULTY.START_SPAWN_INTERVAL;
+
+    // Reset Banana challenge milestone
     gameState.nextBonusScore = BONUS_INTERVAL;
 
     scoreText.textContent = 0;
 
-    // Update starting screen
     message.textContent = "Game Started!";
 
     instructions.textContent =
@@ -159,38 +266,38 @@ function startGame() {
 
     drawGame();
 
-    // Start the game loop
     gameState.animationId =
         requestAnimationFrame(updateGame);
 }
-
 // BANANA BONUS CHALLENGE
+
 function startBonusLevel() {
 
     gameState.isRunning = false;
     gameState.isChallenging = true;
 
-    // Prepare the next bonus milestone
+    // Prepare the next challenge milestone
     gameState.nextBonusScore += BONUS_INTERVAL;
 
-    // Pause the game animation
+    // Pause game animation
     if (gameState.animationId !== null) {
 
         cancelAnimationFrame(gameState.animationId);
 
         gameState.animationId = null;
-
     }
 
-    // Display the Banana challenge
     showBananaChallenge(function (earnedPoints) {
 
-        // Add the points earned from the challenge
+        // Add points earned from the challenge
         gameState.score += earnedPoints;
 
         scoreText.textContent = gameState.score;
 
-        // Resume the game
+        // Recalculate difficulty after bonus points
+        updateDifficulty();
+
+        // Resume game
         gameState.isChallenging = false;
         gameState.isRunning = true;
 
@@ -198,10 +305,9 @@ function startBonusLevel() {
 
         gameState.animationId =
             requestAnimationFrame(updateGame);
-
     });
-
 }
+// MAIN GAME LOOP
 
 function updateGame() {
 
@@ -209,18 +315,19 @@ function updateGame() {
 
     gameState.frame++;
 
-    // Create an enemy car every 60 frames
-    if (gameState.frame % 60 === 0) {
+    // Create enemy cars using the current spawn interval
+    if (
+        gameState.frame %
+        gameState.obstacleSpawnInterval === 0
+    ) {
 
         createObstacle();
-
     }
 
-    // Move enemy cars
+    // Move enemy cars using the current speed
     for (const obstacle of gameState.obstacles) {
 
-        obstacle.y += 4;
-
+        obstacle.y += gameState.obstacleSpeed;
     }
 
     // Remove enemy cars outside the canvas
@@ -235,17 +342,16 @@ function updateGame() {
 
         scoreText.textContent = gameState.score;
 
+        // Recalculate difficulty when score changes
+        updateDifficulty();
     }
 
     // Player collision area
     const player = {
-
         x: gameState.carPositionX,
         y: PLAYER.y,
-
         width: PLAYER.width,
         height: PLAYER.height
-
     };
 
     // Check collision with enemy cars
@@ -256,28 +362,24 @@ function updateGame() {
             endGame();
 
             return;
-
         }
-
     }
 
-    // Check whether the player reached a bonus milestone
+    // Check whether player reached a Banana milestone
     if (gameState.score >= gameState.nextBonusScore) {
 
         startBonusLevel();
 
         return;
-
     }
 
-    // Draw the game
     drawGame();
 
-    // Continue the animation
+    // Continue animation
     gameState.animationId =
         requestAnimationFrame(updateGame);
-
 }
+// END GAME
 
 async function endGame() {
 
@@ -285,6 +387,7 @@ async function endGame() {
 
     gameState.isRunning = false;
     gameState.isChallenging = false;
+    isGameOver = true;
 
     // Stop the animation
     if (gameState.animationId !== null) {
@@ -292,7 +395,6 @@ async function endGame() {
         cancelAnimationFrame(gameState.animationId);
 
         gameState.animationId = null;
-
     }
 
     // Display Game Over screen
@@ -301,27 +403,62 @@ async function endGame() {
     instructions.textContent =
         "Your final score: " + gameState.score;
 
-    startButton.textContent = "Play Again";
+    startButton.textContent = "Leaderboard (3)";
 
     overlay.style.display = "flex";
 
-    // Submit final score to MongoDB
-    // Guests are not allowed to submit official scores
-    const result = await submitScore(gameState.score);
+    // Save the final score for the leaderboard page
+    sessionStorage.setItem(
+        "lastScore",
+        String(gameState.score)
+    );
 
-    // Update Best score using the database response
-    if (result && result.bestScore !== undefined) {
+    // Submit score
+    // Guests will not submit official scores
+    scoreSubmissionPromise = submitScore(gameState.score)
+        .then(function (result) {
 
-        bestScore = Number(result.bestScore) || 0;
+            // Update best score
+            if (result && result.bestScore !== undefined) {
 
-        bestText.textContent = bestScore;
+                bestScore = Number(result.bestScore) || 0;
 
-    }
+                bestText.textContent = bestScore;
+            }
+
+            return result;
+
+        })
+        .catch(function (error) {
+
+            console.error("Score submission failed:", error);
+
+            return null;
+
+        });
+
+    // Start countdown immediately
+    startLeaderboardCountdown();
 }
 
+
 // BUTTON EVENTS
-// Start or restart game
-startButton.addEventListener("click", startGame);
+
+startButton.addEventListener("click", function () {
+
+    // If the game has ended, open leaderboard
+    if (isGameOver) {
+
+        openLeaderboard();
+
+        return;
+    }
+
+    // Otherwise start or restart the game
+    startGame();
+
+});
+
 
 // Submit Banana answer using button
 if (submitBanana) {
@@ -336,5 +473,7 @@ if (bananaAnswer) {
             checkBananaAnswer();
         }
     });
+
 }
+// Start initialisation
 initialiseGame();
