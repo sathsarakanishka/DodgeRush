@@ -1,0 +1,94 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Verify Email | DodgeRush</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, sans-serif;
+            background: #0f172a;
+            color: #ffffff;
+            padding: 20px;
+        }
+
+        .verification-container {
+            width: 100%;
+            max-width: 430px;
+            padding: 40px 30px;
+            text-align: center;
+            background: #1e293b;
+            border-radius: 16px;
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.3);
+        }
+
+        .verification-icon {
+            font-size: 55px;
+            margin-bottom: 15px;
+        }
+
+        h1 {
+            margin-bottom: 15px;
+            font-size: 26px;
+        }
+
+        #verificationMessage {
+            color: #cbd5e1;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .login-button {
+            display: none;
+            padding: 13px 25px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .login-button:hover {
+            background: #1d4ed8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="verification-container">
+
+        <div class="verification-icon" id="verificationIcon">
+            📧
+        </div>
+
+        <h1 id="verificationTitle">Verifying your email</h1>
+
+        <p id="verificationMessage">
+            Please wait while we verify your email address.
+        </p>
+
+        <a href="login.html"
+           class="login-button"
+           id="loginButton">
+            Go to Login
+        </a>
+
+    </main>
+
+    <script src="verify-email.js"></script>
+
+</body>
+</html>

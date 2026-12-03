@@ -2,18 +2,102 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const nodemailer = require("nodemailer");
 
 const User = require("../models/User");
 const Score = require("../models/Score");
 
 const router = express.Router();
 
-// Check password strength
+// EMAIL CONFIGURATION
+
+const transporter = nodemailer.createTransport({
+    service: "gmail",
+    auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+    }
+});
+
+// Generate a secure verification token
+function generateVerificationToken() {
+    return crypto.randomBytes(32).toString("hex");
+}
+
+// Hash the verification token before storing it
+function hashVerificationToken(token) {
+    return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+// Send verification email
+async function sendVerificationEmail(user, rawToken) {
+
+    const verificationLink =
+        `${process.env.CLIENT_URL}/verify-email.html?token=${rawToken}`;
+
+    await transporter.sendMail({
+        from: `"DodgeRush" <${process.env.EMAIL_USER}>`,
+        to: user.email,
+        subject: "Verify your DodgeRush account",
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
+                <h2>Welcome to DodgeRush!</h2>
+
+                <p>Hello ${user.username},</p>
+
+                <p>Thank you for registering.</p>
+
+                <p>Please click the button below to verify your email address.</p>
+
+                <a href="${verificationLink}"
+                   style="
+                       display: inline-block;
+                       padding: 12px 24px;
+                       background-color: #2563eb;
+                       color: white;
+                       text-decoration: none;
+                       border-radius: 6px;
+                   ">
+                    Verify Email Address
+                </a>
+
+                <p>This verification link expires in 15 minutes.</p>
+
+                <p>If you did not create this account, you can ignore this email.</p>
+
+                <p>Regards,<br>DodgeRush Team</p>
+            </div>
+        `
+    });
+}
+
+// Create a verification token and send the email
+async function createAndSendVerification(user) {
+
+    const rawToken = generateVerificationToken();
+
+    user.emailVerificationToken =
+        hashVerificationToken(rawToken);
+
+    user.emailVerificationExpires =
+        new Date(Date.now() + 15 * 60 * 1000);
+
+    await user.save();
+
+    await sendVerificationEmail(user, rawToken);
+}
+
+
+// PASSWORD VALIDATION
+
 function isStrongPassword(password) {
     return /^(?=.*[A-Z])(?=.*[^A-Za-z0-9\s]).{8,}$/.test(password);
 }
 
-// Create a JWT token
+
+// JWT TOKEN
+
 function createToken(user) {
     return jwt.sign(
         { userId: user._id },
@@ -22,18 +106,25 @@ function createToken(user) {
     );
 }
 
-// Return safe user information
+
+// SAFE USER INFORMATION
+
 function publicUser(user) {
     return {
         id: user._id,
         username: user.username,
-        email: user.email
+        email: user.email,
+        isEmailVerified: user.isEmailVerified
     };
 }
 
-// Authenticate the user using JWT
+
+// AUTHENTICATION MIDDLEWARE
+
 async function authenticateToken(req, res, next) {
+
     try {
+
         const authorization = req.headers.authorization;
 
         if (!authorization || !authorization.startsWith("Bearer ")) {
@@ -57,19 +148,33 @@ async function authenticateToken(req, res, next) {
             });
         }
 
+        // Unverified users cannot access protected routes
+        if (!user.isEmailVerified) {
+            return res.status(403).json({
+                message: "Please verify your email address first."
+            });
+        }
+
         req.user = user;
+
         next();
 
     } catch (error) {
+
         return res.status(401).json({
             message: "Invalid or expired session. Please log in again."
         });
+
     }
 }
 
+
 // REGISTER
+
 router.post("/register", async (req, res) => {
+
     try {
+
         const username = String(req.body.username || "").trim();
         const email = String(req.body.email || "").trim().toLowerCase();
         const password = String(req.body.password || "");
@@ -101,6 +206,17 @@ router.post("/register", async (req, res) => {
         const existingUser = await User.findOne({ email });
 
         if (existingUser) {
+
+            // Allow an unverified account to receive another email
+            if (!existingUser.isEmailVerified) {
+
+                await createAndSendVerification(existingUser);
+
+                return res.status(200).json({
+                    message: "This account is not verified. A new verification email has been sent."
+                });
+            }
+
             return res.status(409).json({
                 message: "Email is already registered."
             });
@@ -111,15 +227,30 @@ router.post("/register", async (req, res) => {
         const newUser = await User.create({
             username,
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            isEmailVerified: false
         });
 
+        try {
+
+            await createAndSendVerification(newUser);
+
+        } catch (emailError) {
+
+            console.error("Verification email error:", emailError);
+
+            return res.status(503).json({
+                message: "Your account was created, but the verification email could not be sent. Please try registering again to resend it."
+            });
+        }
+
         res.status(201).json({
-            message: "Registration successful!",
+            message: "Registration successful! Please check your email and verify your account before logging in.",
             user: publicUser(newUser)
         });
 
     } catch (error) {
+
         console.error("Registration error:", error);
 
         if (error.code === 11000) {
@@ -131,12 +262,107 @@ router.post("/register", async (req, res) => {
         res.status(500).json({
             message: "Registration failed."
         });
+
     }
 });
 
-// LOGIN
-router.post("/login", async (req, res) => {
+
+// VERIFY EMAIL
+
+router.post("/verify-email", async (req, res) => {
+
     try {
+
+        const rawToken = String(req.body.token || "");
+
+        if (!rawToken) {
+            return res.status(400).json({
+                message: "Verification token is missing."
+            });
+        }
+
+        const hashedToken = hashVerificationToken(rawToken);
+
+        const user = await User.findOne({
+            emailVerificationToken: hashedToken,
+            emailVerificationExpires: { $gt: new Date() }
+        });
+
+        if (!user) {
+            return res.status(400).json({
+                message: "This verification link is invalid or has expired. Please request a new one."
+            });
+        }
+
+        user.isEmailVerified = true;
+        user.emailVerificationToken = null;
+        user.emailVerificationExpires = null;
+
+        await user.save();
+
+        res.json({
+            message: "Your email has been verified successfully! You can now log in."
+        });
+
+    } catch (error) {
+
+        console.error("Email verification error:", error);
+
+        res.status(500).json({
+            message: "Email verification failed."
+        });
+
+    }
+});
+
+
+// RESEND VERIFICATION EMAIL
+
+router.post("/resend-verification", async (req, res) => {
+
+    try {
+
+        const email = String(req.body.email || "").trim().toLowerCase();
+
+        if (!email) {
+            return res.status(400).json({
+                message: "Please enter your email address."
+            });
+        }
+
+        const user = await User.findOne({ email });
+
+        // Use a generic response to avoid revealing registered accounts
+        if (!user || user.isEmailVerified) {
+            return res.json({
+                message: "If the account exists and needs verification, a verification email will be sent."
+            });
+        }
+
+        await createAndSendVerification(user);
+
+        res.json({
+            message: "A new verification email has been sent."
+        });
+
+    } catch (error) {
+
+        console.error("Resend verification error:", error);
+
+        res.status(500).json({
+            message: "Could not send verification email. Please try again later."
+        });
+
+    }
+});
+
+
+// LOGIN
+
+router.post("/login", async (req, res) => {
+
+    try {
+
         const email = String(req.body.email || "").trim().toLowerCase();
         const password = String(req.body.password || "");
 
@@ -165,6 +391,14 @@ router.post("/login", async (req, res) => {
             });
         }
 
+        // Prevent login before email verification
+        if (!user.isEmailVerified) {
+            return res.status(403).json({
+                message: "Please verify your email address before logging in.",
+                requiresVerification: true
+            });
+        }
+
         const token = createToken(user);
 
         res.json({
@@ -174,24 +408,34 @@ router.post("/login", async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Login error:", error);
 
         res.status(500).json({
             message: "Login failed."
         });
+
     }
 });
 
+
 // GET LOGGED-IN USER PROFILE
+
 router.get("/me", authenticateToken, (req, res) => {
+
     res.json({
         user: publicUser(req.user)
     });
+
 });
 
+
 // UPDATE USERNAME AND EMAIL
+
 router.patch("/profile", authenticateToken, async (req, res) => {
+
     try {
+
         const username = String(req.body.username || "").trim();
         const email = String(req.body.email || "").trim().toLowerCase();
 
@@ -224,8 +468,19 @@ router.patch("/profile", authenticateToken, async (req, res) => {
             });
         }
 
+        const emailChanged = email !== req.user.email;
+
         req.user.username = username;
-        req.user.email = email;
+
+        if (emailChanged) {
+
+            req.user.email = email;
+            req.user.isEmailVerified = false;
+
+            req.user.emailVerificationToken = null;
+            req.user.emailVerificationExpires = null;
+
+        }
 
         await req.user.save();
 
@@ -235,12 +490,35 @@ router.patch("/profile", authenticateToken, async (req, res) => {
             { $set: { username } }
         );
 
+        if (emailChanged) {
+
+            try {
+
+                await createAndSendVerification(req.user);
+
+            } catch (emailError) {
+
+                console.error("Email update verification error:", emailError);
+
+                return res.status(503).json({
+                    message: "Profile updated, but the verification email could not be sent. Please try again later."
+                });
+            }
+
+            return res.json({
+                message: "Profile updated. Please verify your new email address before logging in again.",
+                emailVerificationRequired: true,
+                user: publicUser(req.user)
+            });
+        }
+
         res.json({
             message: "Profile updated successfully!",
             user: publicUser(req.user)
         });
 
     } catch (error) {
+
         console.error("Profile update error:", error);
 
         if (error.code === 11000) {
@@ -252,12 +530,17 @@ router.patch("/profile", authenticateToken, async (req, res) => {
         res.status(500).json({
             message: "Could not update profile."
         });
+
     }
 });
 
+
 // CHANGE PASSWORD
+
 router.patch("/change-password", authenticateToken, async (req, res) => {
+
     try {
+
         const currentPassword = String(req.body.currentPassword || "");
         const newPassword = String(req.body.newPassword || "");
 
@@ -307,12 +590,15 @@ router.patch("/change-password", authenticateToken, async (req, res) => {
         });
 
     } catch (error) {
+
         console.error("Password update error:", error);
 
         res.status(500).json({
             message: "Could not change password."
         });
+
     }
 });
+
 
 module.exports = router;
