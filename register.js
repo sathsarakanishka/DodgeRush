@@ -2,6 +2,7 @@
 const registerForm = document.getElementById("registerForm");
 
 registerForm.addEventListener("submit", async function(event) {
+
     event.preventDefault();
 
     const username = document.getElementById("username").value.trim();
@@ -36,6 +37,7 @@ registerForm.addEventListener("submit", async function(event) {
     registerMessage.style.color = "#cbd5e1";
 
     try {
+
         const response = await fetch(
             "http://localhost:5000/api/auth/register",
             {
@@ -59,23 +61,31 @@ registerForm.addEventListener("submit", async function(event) {
             throw new Error(data.message || "Registration failed.");
         }
 
+        // Registration successful
         registerMessage.textContent =
-            "Registration successful! Redirecting to login...";
+            data.message ||
+            "Registration successful! Please check your email to verify your account.";
 
         registerMessage.style.color = "#86efac";
 
-        // Redirect to login page
-        setTimeout(function() {
-            window.location.href = "login.html";
-        }, 1500);
+        // Clear password fields
+        document.getElementById("password").value = "";
+        document.getElementById("confirmPassword").value = "";
+
+        // Do not redirect to login yet.
+        // The user must verify their email first.
 
     } catch (error) {
+
         registerMessage.textContent = error.message;
         registerMessage.style.color = "#fca5a5";
 
         console.error("Registration error:", error);
 
     } finally {
+
         registerButton.disabled = false;
+
     }
+
 });

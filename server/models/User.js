@@ -1,3 +1,4 @@
+
 const mongoose = require("mongoose");
 
 const userSchema = new mongoose.Schema({
@@ -18,6 +19,24 @@ const userSchema = new mongoose.Schema({
     password: {
         type: String,
         required: true
+    },
+
+    // Email verification status
+    // Default true preserves existing accounts.
+    isEmailVerified: {
+        type: Boolean,
+        default: true
+    },
+
+    // Store only the hashed verification token
+    emailVerificationToken: {
+        type: String,
+        default: null
+    },
+
+    emailVerificationExpires: {
+        type: Date,
+        default: null
     }
 
 }, {
